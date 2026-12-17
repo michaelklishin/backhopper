@@ -2,7 +2,14 @@
 
 ## v0.38.0 (in development)
 
-No changes yet.
+### Enhancements
+
+ * `backhopper-git` gains two primitives for branches that merge their upstream
+   periodically, which is typical for backporting harnesses. `check_cherry` finds, for every non-merge commit of
+   `upstream..head`, its equivalent among the commits `upstream` gained since the
+   commit forked off, by `-x` trailer origin and then by patch id.
+   `change_present_in_tree` says whether the change of a commit is present in a
+   tree, hunk by hunk, as `present`, `absent`, `partial` or `unassessed`
 
 ## v0.37.0 (November 12, 2026)
 
