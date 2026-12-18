@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.39.0 (in development)
+
+No changes yet.
+
 ## v0.38.0 (December 17, 2026)
 
 ### Enhancements
