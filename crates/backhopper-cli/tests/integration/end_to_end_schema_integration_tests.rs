@@ -265,6 +265,28 @@ fn show_18_defines_both_jigsaw_payloads() {
 }
 
 #[test]
+fn show_19_defines_both_change_check_payloads() {
+    let a = run_succeeds(["--formatter", "json", "schema", "show", "19"]);
+    let v: serde_json::Value = serde_json::from_str(&stdout(&a)).expect("valid json envelope");
+    let schema = &v["data"]["schema"];
+    assert!(schema["cherry_payload"]["properties"]["rows"].is_object());
+    assert!(schema["present_payload"]["properties"]["trees"].is_object());
+    assert!(schema["jigsaw_check_payload"].is_object());
+}
+
+#[test]
+fn show_18_is_the_frozen_file() {
+    let frozen = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../backhopper-core/src/schema_v18_snapshot.json"
+    ))
+    .expect("frozen v18 snapshot");
+    let a = run_succeeds(["schema", "show", "18"]);
+    assert_eq!(stdout(&a), frozen);
+    assert!(!frozen.contains("cherry_payload"));
+}
+
+#[test]
 fn show_17_is_the_frozen_file() {
     let frozen = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),

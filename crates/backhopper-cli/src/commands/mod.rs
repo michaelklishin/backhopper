@@ -9,6 +9,7 @@ pub mod availability;
 pub mod batch_plan;
 pub mod bisect;
 pub mod cache;
+pub mod change_check;
 pub mod check;
 pub mod config;
 pub mod context;

@@ -237,13 +237,17 @@ impl GitRepo {
         Ok(TagListing { tags, skipped })
     }
 
+    /// The commit a revision names. An annotated tag is peeled to the commit it points at.
     pub fn resolve_rev(&self, spec: &str) -> Result<CommitSha, GitError> {
-        let object = self
+        let not_found = || GitError::CommitNotFound(spec.to_owned());
+        let commit = self
             .repo
             .rev_parse_single(spec)
-            .map_err(|_| GitError::CommitNotFound(spec.to_owned()))?;
-        let id = object.detach();
-        CommitSha::new(id.to_string()).map_err(gix_err)
+            .map_err(|_| not_found())?
+            .object()
+            .and_then(gix::Object::peel_to_commit)
+            .map_err(|_| not_found())?;
+        CommitSha::new(commit.id.to_string()).map_err(gix_err)
     }
 
     pub fn resolve_tag(&self, tag: &TagName) -> Result<CommitSha, GitError> {

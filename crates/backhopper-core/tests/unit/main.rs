@@ -20,6 +20,7 @@ mod build_system_unit_tests;
 mod call_sites_scanner_unit_tests;
 mod call_sites_type_refs_unit_tests;
 mod call_sites_unit_tests;
+mod change_check_wire_unit_tests;
 mod check_payload_wire_unit_tests;
 mod classify_visibility_unit_tests;
 mod clearance_unit_tests;

@@ -187,3 +187,67 @@ fn a_non_erlang_file_is_classified_by_preimage_too() {
         "expected PreimageMissing for the .ejs file: {reasons:?}"
     );
 }
+
+const WIDE_CONTEXT_ADD: &str = "\
+diff --git a/src/x.erl b/src/x.erl
+--- a/src/x.erl
++++ b/src/x.erl
+@@ -1,7 +1,8 @@
+ ctx1.
+ ctx2.
+ ctx3.
++added_line.
+ ctx4.
+ ctx5.
+ ctx6.
+";
+
+#[test]
+fn outer_context_that_differs_on_the_target_still_applies() {
+    let target = "ctx1.\nctx2.\nctx3.\nctx4.\nctx5.\nOTHER.\n";
+    let reasons = reasons_against(WIDE_CONTEXT_ADD, target);
+    assert!(
+        reasons
+            .iter()
+            .all(|r| !matches!(r, Reason::PreimageMissing { .. })),
+        "outer context beyond the adjacent line must not predict a conflict: {reasons:?}"
+    );
+}
+
+#[test]
+fn a_differing_context_line_next_to_the_change_still_conflicts() {
+    let target = "ctx1.\nctx2.\nctx3.\nOTHER.\nctx5.\nctx6.\n";
+    let reasons = reasons_against(WIDE_CONTEXT_ADD, target);
+    assert!(
+        reasons
+            .iter()
+            .any(|r| matches!(r, Reason::PreimageMissing { .. })),
+        "expected PreimageMissing in {reasons:?}"
+    );
+}
+
+#[test]
+fn a_removed_line_that_differs_still_conflicts_despite_matching_outer_context() {
+    let patch = "\
+diff --git a/src/x.erl b/src/x.erl
+--- a/src/x.erl
++++ b/src/x.erl
+@@ -1,7 +1,7 @@
+ ctx1.
+ ctx2.
+ ctx3.
+-old_line.
++new_line.
+ ctx4.
+ ctx5.
+ ctx6.
+";
+    let target = "ctx1.\nctx2.\nctx3.\nDIVERGED.\nctx4.\nctx5.\nctx6.\n";
+    let reasons = reasons_against(patch, target);
+    assert!(
+        reasons
+            .iter()
+            .any(|r| matches!(r, Reason::PreimageMissing { .. })),
+        "expected PreimageMissing in {reasons:?}"
+    );
+}

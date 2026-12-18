@@ -224,6 +224,31 @@ pub enum CheckCmd {
         )]
         merge_sha: CommitShaPrefix,
     },
+    /// For every non-merge commit of `upstream..head`, find its equivalent
+    /// among the commits `upstream` gained since the commit forked off,
+    /// by `-x` trailer origin and then by patch id.
+    Cherry {
+        #[command(flatten)]
+        repo: RepoDirPathArg,
+        #[arg(long, help = "The branch the commits may already be on")]
+        upstream: String,
+        #[arg(long, help = "The branch whose commits are looked up")]
+        head: String,
+    },
+    /// Say whether the change of a commit is present in each given tree.
+    Present {
+        #[command(flatten)]
+        repo: RepoDirPathArg,
+        #[arg(
+            long,
+            value_name = "COMMIT_SHA",
+            long_help = crate::cli::COMMIT_SHA_HELP
+        )]
+        commit: CommitShaPrefix,
+        /// A revision whose tree is searched. Repeat the flag for several trees.
+        #[arg(long, required = true)]
+        tree: Vec<String>,
+    },
     /// Check a GitHub PR. The diff comes from `gh pr diff`.
     Pr {
         #[command(flatten)]

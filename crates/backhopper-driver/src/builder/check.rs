@@ -16,8 +16,9 @@ use std::marker::PhantomData;
 use std::path::PathBuf;
 
 use backhopper_core::model::batch::BatchPayload;
+use backhopper_core::model::change_check::{CherryPayload, PresentPayload};
 use backhopper_core::model::check_payload::CheckPayload;
-use backhopper_core::model::names::{CommitSha, ProjectName, SeriesName, TagName};
+use backhopper_core::model::names::{CommitSha, CommitShaPrefix, ProjectName, SeriesName, TagName};
 
 use crate::backend::Backend;
 use crate::builder::list_input::ListInput;
@@ -29,6 +30,29 @@ use crate::selector::PinSelector;
 use crate::stdin::StdinPayload;
 use crate::verb::Verb;
 
+/// The revision whose gained commits `check cherry` searches. A distinct type from [`Head`],
+/// so the two cannot be passed in the wrong order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Upstream(String);
+
+impl Upstream {
+    /// A revision `git rev-parse` resolves to a commit.
+    pub fn new(revision: impl Into<String>) -> Self {
+        Self(revision.into())
+    }
+}
+
+/// The revision whose commits `check cherry` looks up on the [`Upstream`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Head(String);
+
+impl Head {
+    /// A revision `git rev-parse` resolves to a commit.
+    pub fn new(revision: impl Into<String>) -> Self {
+        Self(revision.into())
+    }
+}
+
 /// Top-level handle returned by [`Backhopper::check`].
 #[derive(Debug)]
 pub struct Check<'a, B: Backend> {
@@ -36,6 +60,33 @@ pub struct Check<'a, B: Backend> {
 }
 
 impl<'a, B: Backend> Check<'a, B> {
+    /// Build a `check cherry` invocation: for every non-merge commit of
+    /// `upstream..head`, its equivalent on `upstream`. The repository comes
+    /// from the driver-global `repo_dir_path`, which is required.
+    pub fn cherry(&'a self, upstream: Upstream, head: Head) -> CheckCherryBuilder<'a, B> {
+        CheckCherryBuilder {
+            driver: self.driver,
+            upstream: upstream.0,
+            head: head.0,
+        }
+    }
+
+    /// Build a `check present` invocation: whether the change of `commit`
+    /// is present in `tree`. Add more trees with
+    /// [`CheckPresentBuilder::tree`]. The repository comes from the
+    /// driver-global `repo_dir_path`, which is required.
+    pub fn present(
+        &'a self,
+        commit: CommitShaPrefix,
+        tree: impl Into<String>,
+    ) -> CheckPresentBuilder<'a, B> {
+        CheckPresentBuilder {
+            driver: self.driver,
+            commit,
+            trees: vec![tree.into()],
+        }
+    }
+
     /// Build a `check patch` invocation.
     pub fn patch(&'a self) -> CheckPatchBuilder<'a, B, NoTarget, NoInput> {
         CheckPatchBuilder {
@@ -681,5 +732,85 @@ fn push_options(args: &mut Vec<OsString>, options: &CheckOptions) {
     }
     if options.terse {
         args.push(OsString::from("--terse"));
+    }
+}
+
+/// `check cherry` builder.
+#[must_use = "a builder has no effect until .run() is called"]
+pub struct CheckCherryBuilder<'a, B: Backend> {
+    driver: &'a Backhopper<B>,
+    upstream: String,
+    head: String,
+}
+
+impl<B: Backend> fmt::Debug for CheckCherryBuilder<'_, B> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CheckCherryBuilder")
+            .field("upstream", &self.upstream)
+            .field("head", &self.head)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<B: Backend> CheckCherryBuilder<'_, B> {
+    /// Dispatch and return the parsed rows.
+    pub fn run(self) -> Result<CherryPayload, DriverError> {
+        self.run_with_diagnostics().map(|(payload, _)| payload)
+    }
+
+    /// Dispatch and return the parsed rows plus the diagnostic snapshot.
+    pub fn run_with_diagnostics(self) -> Result<(CherryPayload, ExecutedInvocation), DriverError> {
+        let args = vec![
+            OsString::from("--upstream"),
+            OsString::from(self.upstream),
+            OsString::from("--head"),
+            OsString::from(self.head),
+        ];
+        self.driver
+            .dispatch_typed::<CherryPayload>(Verb::CheckCherry, args, StdinPayload::None)
+    }
+}
+
+/// `check present` builder.
+#[must_use = "a builder has no effect until .run() is called"]
+pub struct CheckPresentBuilder<'a, B: Backend> {
+    driver: &'a Backhopper<B>,
+    commit: CommitShaPrefix,
+    trees: Vec<String>,
+}
+
+impl<B: Backend> fmt::Debug for CheckPresentBuilder<'_, B> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CheckPresentBuilder")
+            .field("commit", &self.commit)
+            .field("trees", &self.trees)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<B: Backend> CheckPresentBuilder<'_, B> {
+    /// Add one more `--tree`.
+    pub fn tree(mut self, tree: impl Into<String>) -> Self {
+        self.trees.push(tree.into());
+        self
+    }
+
+    /// Dispatch and return one answer per tree.
+    pub fn run(self) -> Result<PresentPayload, DriverError> {
+        self.run_with_diagnostics().map(|(payload, _)| payload)
+    }
+
+    /// Dispatch and return the answers plus the diagnostic snapshot.
+    pub fn run_with_diagnostics(self) -> Result<(PresentPayload, ExecutedInvocation), DriverError> {
+        let mut args = vec![
+            OsString::from("--commit"),
+            OsString::from(self.commit.to_string()),
+        ];
+        for tree in self.trees {
+            args.push(OsString::from("--tree"));
+            args.push(OsString::from(tree));
+        }
+        self.driver
+            .dispatch_typed::<PresentPayload>(Verb::CheckPresent, args, StdinPayload::None)
     }
 }

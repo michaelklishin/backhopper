@@ -6,6 +6,7 @@ pub mod app_manifest;
 pub mod apply;
 pub mod batch;
 pub mod cache;
+pub mod change_check;
 pub mod check_payload;
 pub mod clearance;
 pub mod eval;

@@ -12,9 +12,9 @@ pub mod state;
 pub mod suites;
 
 pub use check::{
-    Check, CheckBatchBuilder, CheckCommitBuilder, CheckMergeBuilder, CheckPatchBuilder,
-    CheckPositionalBuilder, CheckRangeBuilder, CommitKind, MergeKind, PatchSource, PositionalKind,
-    RangeKind,
+    Check, CheckBatchBuilder, CheckCherryBuilder, CheckCommitBuilder, CheckMergeBuilder,
+    CheckPatchBuilder, CheckPositionalBuilder, CheckPresentBuilder, CheckRangeBuilder, CommitKind,
+    Head, MergeKind, PatchSource, PositionalKind, RangeKind, Upstream,
 };
 pub use jigsaw::{CheckTarget, Jigsaw, JigsawCheckBuilder, JigsawPlanBuilder, PlanArguments};
 pub use snapshots::{ProjectDiffBuilder, SeriesDiffBuilder, Snapshots};

@@ -11,6 +11,23 @@
    `change_present_in_tree` says whether the change of a commit is present in a
    tree, hunk by hunk, as `present`, `absent`, `partial` or `unassessed`
 
+ * New `check cherry --upstream REV --head REV` command: for every non-merge
+   commit of `upstream..head`, it reports the equivalent commit on `upstream`
+   (`none`, `one` by `trailer` or `patch_id`, or `ambiguous`), reading only git
+   and needing no config or snapshots
+ * New `check present --commit SHA --tree REV [--tree REV ...]` command: it
+   reports whether the change of a commit is `present`, `absent`, `partial` or
+   `unassessed` in each tree, in the order the trees were given
+ * `backhopper-driver` now provides `Check::cherry` and `Check::present`
+   builders and several related types. `Check::cherry` takes an
+   `Upstream` and a `Head`, two types that cannot be passed in the wrong order
+
+### Bug fixes
+
+ * A revision that names an annotated tag, such as a release tag, now resolves
+   to the commit the tag points at, where it used to resolve to the tag object.
+   Previously `check cherry` and `check present` failed on such revisions
+
 ## v0.37.0 (November 12, 2026)
 
 ### Enhancements

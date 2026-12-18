@@ -137,6 +137,9 @@ pub(crate) fn classify_preimage(hunk: &Hunk, target_lines: &[&str]) -> PreimageM
         let delta = found as isize - expected as isize;
         return PreimageMatch::Drifted { line_delta: delta };
     }
+    if let Some(delta) = fuzzed_delta(hunk, target_lines, expected) {
+        return PreimageMatch::Drifted { line_delta: delta };
+    }
     let excerpt = preimage
         .iter()
         .take(3)
@@ -144,6 +147,42 @@ pub(crate) fn classify_preimage(hunk: &Hunk, target_lines: &[&str]) -> PreimageM
         .collect::<Vec<_>>()
         .join("\n");
     PreimageMatch::Missing { excerpt }
+}
+
+/// A three-way merge needs only the context line next to a change: the
+/// further context lines may differ in the target without a conflict.
+/// Matches the preimage with that outer context dropped, and returns the
+/// offset relative to where the full preimage would have started.
+fn fuzzed_delta(hunk: &Hunk, target_lines: &[&str], expected: usize) -> Option<isize> {
+    let leading = hunk
+        .lines
+        .iter()
+        .take_while(|l| matches!(l, HunkLine::Context(_)))
+        .count();
+    let trailing = hunk
+        .lines
+        .iter()
+        .rev()
+        .take_while(|l| matches!(l, HunkLine::Context(_)))
+        .count();
+    if leading == hunk.lines.len() {
+        return None;
+    }
+    let drop_leading = leading.saturating_sub(1);
+    let drop_trailing = trailing.saturating_sub(1);
+    if drop_leading == 0 && drop_trailing == 0 {
+        return None;
+    }
+    let kept = &hunk.lines[drop_leading..hunk.lines.len() - drop_trailing];
+    let core: Vec<&str> = kept
+        .iter()
+        .filter_map(|l| match l {
+            HunkLine::Context(t) | HunkLine::Removed(t) => Some(t.as_str()),
+            HunkLine::Added(_) => None,
+        })
+        .collect();
+    let found = find_subsequence(&core, target_lines)?;
+    Some(found as isize - (expected + drop_leading) as isize)
 }
 
 fn matches_at(preimage: &[&str], target: &[&str], start: usize) -> bool {

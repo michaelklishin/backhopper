@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use backhopper_core::compat::patch::{Hunk, HunkLine, Patch};
+use backhopper_core::model::change_check::UnassessedChange;
 use backhopper_core::model::names::CommitSha;
 
 use crate::errors::GitError;
@@ -17,7 +18,7 @@ pub enum Presence {
     Present,
     Absent,
     Partial { paths: Vec<PathBuf> },
-    Unassessed { reason: String },
+    Unassessed { reason: UnassessedChange },
 }
 
 /// The presence of one commit's change in the tree of `tree`.
@@ -29,17 +30,25 @@ pub fn change_present_in_tree(
     let parent = repo.parent_commit(commit)?;
     let diff = match &parent {
         Some(parent) => repo.diff_commits_unified(parent, commit, |_| true)?,
-        None => return Ok(unassessed("the commit has no parent")),
+        None => {
+            return Ok(Presence::Unassessed {
+                reason: UnassessedChange::NoParent,
+            });
+        }
     };
     let patch = Patch::parse(diff.as_bytes()).map_err(|e| GitError::Gix(e.to_string()))?;
     if patch.files().is_empty() {
-        return Ok(unassessed("the commit changes no file"));
+        return Ok(Presence::Unassessed {
+            reason: UnassessedChange::NoFileChanged,
+        });
     }
     let mut present = 0usize;
     let mut absent = Vec::new();
     for file in patch.files() {
         if file.binary {
-            return Ok(unassessed("the commit changes a binary file"));
+            return Ok(Presence::Unassessed {
+                reason: UnassessedChange::BinaryFile,
+            });
         }
         let Some(path) = file.primary_path() else {
             continue;
@@ -59,12 +68,6 @@ pub fn change_present_in_tree(
         (0, false) => Presence::Absent,
         _ => Presence::Partial { paths: absent },
     })
-}
-
-fn unassessed(reason: &str) -> Presence {
-    Presence::Unassessed {
-        reason: reason.to_owned(),
-    }
 }
 
 fn removed_file_present(repo: &GitRepo, tree: &CommitSha, path: &Path) -> Result<bool, GitError> {

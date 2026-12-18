@@ -18,6 +18,7 @@ use crate::model::batch::BatchPayload;
 use crate::model::cache::{
     CacheListPayload, CacheMutationPayload, CacheShowPayload, CacheStatsPayload,
 };
+use crate::model::change_check::{CherryPayload, PresentPayload};
 use crate::model::check_payload::CheckPayload;
 use crate::model::summary::SummaryRow;
 use crate::suites::SuitePlan;
@@ -70,6 +71,9 @@ const SCHEMA_V16_FROZEN: &str = include_str!("schema_v16_snapshot.json");
 /// v17 froze when v18 registered the `jigsaw plan` and `jigsaw check`
 /// payloads in the live document.
 const SCHEMA_V17_FROZEN: &str = include_str!("schema_v17_snapshot.json");
+/// v18 froze when v19 registered the `check cherry` and `check present` payloads in the live
+/// document.
+const SCHEMA_V18_FROZEN: &str = include_str!("schema_v18_snapshot.json");
 
 /// Errors that can come out of schema generation.
 #[derive(Debug, Error)]
@@ -116,7 +120,8 @@ const EMBEDDED: &[(u32, Embedded)] = &[
     (15, Embedded::Frozen(SCHEMA_V15_FROZEN)),
     (16, Embedded::Frozen(SCHEMA_V16_FROZEN)),
     (17, Embedded::Frozen(SCHEMA_V17_FROZEN)),
-    (18, Embedded::Derived(combined_v18)),
+    (18, Embedded::Frozen(SCHEMA_V18_FROZEN)),
+    (19, Embedded::Derived(combined_v19)),
 ];
 
 const _: () = {
@@ -192,11 +197,11 @@ fn combined_v6() -> Value {
     v5
 }
 
-fn combined_v18() -> Value {
+fn combined_v19() -> Value {
     combined_live(
-        18,
-        "v18: the `jigsaw plan` and `jigsaw check` payloads (`jigsaw_plan_payload`, \
-         `jigsaw_check_payload`). No existing payload changed.",
+        19,
+        "v19: the `check cherry` and `check present` payloads (`cherry_payload`, \
+         `present_payload`). No existing payload changed.",
     )
 }
 
@@ -222,6 +227,10 @@ fn combined_live(version: u32, description: &str) -> Value {
         .expect("JigsawPlanPayload schema serialises");
     let jigsaw_check_payload = serde_json::to_value(schema_for!(JigsawCheckPayload))
         .expect("JigsawCheckPayload schema serialises");
+    let cherry_payload =
+        serde_json::to_value(schema_for!(CherryPayload)).expect("CherryPayload schema serialises");
+    let present_payload = serde_json::to_value(schema_for!(PresentPayload))
+        .expect("PresentPayload schema serialises");
     let Value::Object(mut obj) = series else {
         unreachable!("envelope_with_payload always returns a Value::Object")
     };
@@ -234,6 +243,8 @@ fn combined_live(version: u32, description: &str) -> Value {
     obj.insert("suite_plan_payload".into(), suite_plan_payload);
     obj.insert("jigsaw_plan_payload".into(), jigsaw_plan_payload);
     obj.insert("jigsaw_check_payload".into(), jigsaw_check_payload);
+    obj.insert("cherry_payload".into(), cherry_payload);
+    obj.insert("present_payload".into(), present_payload);
     obj.insert("schema_version".into(), json!(version));
     obj.insert(
         "title".into(),

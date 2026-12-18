@@ -33,6 +33,10 @@ pub use backhopper_core::jigsaw::{
     JigsawWarningPayload, MissingSnapshotPayload, PlanOtpLinePayload, PlanReleasePayload,
 };
 pub use backhopper_core::model::batch::PinPayload;
+pub use backhopper_core::model::change_check::{
+    CherryPayload, CherryRowPayload, EquivalenceKind, EquivalentPayload, PresencePayload,
+    PresentPayload, TreePresencePayload, UnassessedChange,
+};
 pub use backhopper_core::model::check_payload::{CheckPayload, ProjectSuggestion, QueriedAgainst};
 pub use backhopper_core::model::evaluation::{
     AggregateVerdict, BehaviourModuleMissingFinding, HeaderFileMissingFinding,
@@ -41,9 +45,10 @@ pub use backhopper_core::model::evaluation::{
 };
 pub use backhopper_core::model::summary::VerdictKind;
 pub use builder::check::{
-    Check, CheckBatchBuilder, CheckCommitBuilder, CheckMergeBuilder, CheckOptions,
-    CheckPatchBuilder, CheckPositionalBuilder, CheckRangeBuilder, CommitKind, MergeKind,
-    PatchSource, PositionalKind, RangeKind,
+    Check, CheckBatchBuilder, CheckCherryBuilder, CheckCommitBuilder, CheckMergeBuilder,
+    CheckOptions, CheckPatchBuilder, CheckPositionalBuilder, CheckPresentBuilder,
+    CheckRangeBuilder, CommitKind, Head, MergeKind, PatchSource, PositionalKind, RangeKind,
+    Upstream,
 };
 pub use builder::jigsaw::{
     CheckTarget, Jigsaw, JigsawCheckBuilder, JigsawPlanBuilder, PlanArguments,

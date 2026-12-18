@@ -71,6 +71,10 @@ pub enum Verb {
     CheckMerge,
     /// `backhopper check batch`.
     CheckBatch,
+    /// `backhopper check cherry`.
+    CheckCherry,
+    /// `backhopper check present`.
+    CheckPresent,
     /// `backhopper suites plan`.
     SuitesPlan,
     /// `backhopper cache stats`.
@@ -108,6 +112,8 @@ impl Verb {
                 | Self::CheckRange
                 | Self::CheckMerge
                 | Self::CheckBatch
+                | Self::CheckCherry
+                | Self::CheckPresent
                 | Self::SuitesPlan
         )
     }
@@ -124,6 +130,8 @@ impl Verb {
                 | Self::CheckRange
                 | Self::CheckMerge
                 | Self::CheckBatch
+                | Self::CheckCherry
+                | Self::CheckPresent
                 | Self::SuitesPlan
                 | Self::JigsawPlan
         )
@@ -165,6 +173,8 @@ impl Verb {
             Self::CheckRange => &["check", "range"],
             Self::CheckMerge => &["check", "merge"],
             Self::CheckBatch => &["check", "batch"],
+            Self::CheckCherry => &["check", "cherry"],
+            Self::CheckPresent => &["check", "present"],
             Self::SuitesPlan => &["suites", "plan"],
             Self::CacheStats => &["cache", "stats"],
             Self::CacheList => &["cache", "list"],
@@ -238,6 +248,8 @@ impl Verb {
         Self::CheckRange,
         Self::CheckMerge,
         Self::CheckBatch,
+        Self::CheckCherry,
+        Self::CheckPresent,
         Self::SuitesPlan,
         Self::CacheStats,
         Self::CacheList,

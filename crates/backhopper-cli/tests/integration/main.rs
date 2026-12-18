@@ -9,6 +9,7 @@ mod end_to_end_auto_generate_integration_tests;
 mod end_to_end_bel7_cli_integration_tests;
 mod end_to_end_bisect_integration_tests;
 mod end_to_end_cascade_integration_tests;
+mod end_to_end_change_check_integration_tests;
 mod end_to_end_check_merge_integration_tests;
 mod end_to_end_compat_batch_integration_tests;
 mod end_to_end_compat_commit_integration_tests;

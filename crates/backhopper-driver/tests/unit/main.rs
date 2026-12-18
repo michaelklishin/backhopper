@@ -6,6 +6,7 @@ mod apply_forecast_wire_unit_tests;
 mod batch_builder_unit_tests;
 mod batch_v6_envelope_unit_tests;
 mod cancellation_unit_tests;
+mod change_check_builder_unit_tests;
 mod check_builder_unit_tests;
 mod check_v12_envelope_unit_tests;
 mod clearance_reexport_unit_tests;

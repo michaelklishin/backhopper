@@ -112,7 +112,7 @@ fn check_group_subcommand_set_is_exact() {
     assert_eq!(
         names,
         [
-            "batch", "cascade", "commit", "merge", "patch", "pr", "range"
+            "batch", "cascade", "cherry", "commit", "merge", "patch", "pr", "present", "range"
         ]
     );
 }

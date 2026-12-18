@@ -79,6 +79,7 @@ use crate::commands::auto_generate::{
 };
 use crate::commands::availability::AvailabilityProbe;
 use crate::commands::batch_plan::BatchPlan;
+use crate::commands::change_check;
 use crate::commands::context::{
     load_config, open_project_repo, open_store_read, read_text_or_stdin,
 };
@@ -182,6 +183,17 @@ impl SourceFilesInput<'_> {
 }
 
 pub fn handle(args: &GlobalArgs, cmd: CheckCmd) -> CliResult<CommandOutcome> {
+    let cmd = match cmd {
+        CheckCmd::Cherry {
+            repo,
+            upstream,
+            head,
+        } => return change_check::cherry(args, &repo.repo_dir_path, &upstream, &head),
+        CheckCmd::Present { repo, commit, tree } => {
+            return change_check::present(args, &repo.repo_dir_path, &commit, &tree);
+        }
+        other => other,
+    };
     let cfg = load_config(args)?;
     match cmd {
         CheckCmd::Patch {
@@ -362,6 +374,9 @@ pub fn handle(args: &GlobalArgs, cmd: CheckCmd) -> CliResult<CommandOutcome> {
             &target,
             diagnostics,
         ),
+        CheckCmd::Cherry { .. } | CheckCmd::Present { .. } => {
+            unreachable!("answered before the config is read")
+        }
         CheckCmd::Cascade {
             series,
             repo,
