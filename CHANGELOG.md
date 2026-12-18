@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.38.0 (in development)
+## v0.38.0 (December 17, 2026)
 
 ### Enhancements
 
@@ -27,6 +27,10 @@
  * A revision that names an annotated tag, such as a release tag, now resolves
    to the commit the tag points at, where it used to resolve to the tag object.
    Previously `check cherry` and `check present` failed on such revisions
+
+### Dependency Upgrades
+
+ * `gix` was upgraded from `0.89.0` to `0.91.0`
 
 ## v0.37.0 (November 12, 2026)
 
